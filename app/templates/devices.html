@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Smart Home Hub – Devices</title></head>
+<body>
+  <header>
+    <span data-testid="current-user">{{ user }}</span>
+    <a href="/logout">Log out</a>
+  </header>
+  <main>
+    <h1>My devices</h1>
+    <table aria-label="Devices">
+      <thead><tr><th>Device</th><th>Room</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for d in devices %}
+        <tr data-testid="device-{{ d.id }}">
+          <td>{{ d.name }}</td>
+          <td>{{ d.room }}</td>
+          <td data-testid="status-{{ d.id }}">{{ "On" if d.on else "Off" }}</td>
+          <td>
+            <form method="post" action="/devices/{{ d.id }}/toggle">
+              <button type="submit" aria-label="Toggle {{ d.name }}">Toggle</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </main>
+</body>
+</html>

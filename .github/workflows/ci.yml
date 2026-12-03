@@ -1,0 +1,45 @@
+name: quality-pipeline
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      LLM_PROVIDER: mock   # deterministic AI answers in CI; use ollama/openai locally
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+
+      - name: Smoke tests (quality gate 1)
+        run: pytest -m smoke
+
+      - name: Full regression – UI, API, E2E, security, AI tooling (quality gate 2)
+        run: pytest
+
+      - name: AI test case generation with quality gate (quality gate 3)
+        run: python -m ai.testcase_generator stories/thermostat_story.md
+
+      - name: Dependency vulnerability scan (report only)
+        continue-on-error: true
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt
+
+      - name: Upload reports and traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: reports/
